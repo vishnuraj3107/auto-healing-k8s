@@ -1,0 +1,28 @@
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: auto-healer-alerts
+  namespace: monitoring
+  labels:
+    release: prometheus
+spec:
+  groups:
+    - name: healer.alerts
+      rules:
+        - alert: HealerHighActionRate
+          expr: rate(healer_actions_total[5m]) > 0.5
+          for: 2m
+          labels:
+            severity: warning
+          annotations:
+            summary: "Auto-healer is taking too many actions"
+            description: "More than 0.5 healing actions/sec — cluster may be in a degraded state."
+
+        - alert: HealerNotRunning
+          expr: absent(healer_actions_total)
+          for: 5m
+          labels:
+            severity: critical
+          annotations:
+            summary: "Auto-healer is down"
+            description: "No metrics from auto-healer for 5 minutes — it may have crashed."
